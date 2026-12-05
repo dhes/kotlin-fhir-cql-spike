@@ -1011,4 +1011,118 @@ class DemoBehavioursTest {
             }
         }
     }
+
+    /** Children of 4 years and over: the later boosters, and a child who starts or continues after the fourth birthday. */
+    @Test
+    fun fourYearsAndOver() = runTest(timeout = 180.minutes) {
+        val icd = "http://id.who.int/icd/release/11/mms"
+        val scenario = base("IMMZD2DTBCG/BCG07.4")
+        val today = scenario.today
+        val now = java.time.LocalDate.parse(today)
+        val programme = listOf(
+            "IMMZD2DTBCG", "IMMZD2DTHepatitisBBirthDose", "IMMZD2DTPolioBirthDose", "IMMZD2DTDTPOnTimeStart", "IMMZD2DTHepatitisB4Doses", "IMMZD2DTHib3Doses",
+            "IMMZD2DTPneumococcal3Doses", "IMMZD2DTPolioBOPVPlusIPV", "IMMZD2DTRotavirus", "IMMZD2DTMeaslesOngoingTransmission", "IMMZD2DTRubellaHighIncidence",
+            "IMMZD2DTYellowfeverYellowFever",
+        )
+        val delayed = listOf("IMMZD2DTDTPDelayedOrInterruptedSeries", "IMMZD2DTHepatitisBDelayedStart")
+        val dtp = listOf("IMMZD2DTDTPOnTimeStart")
+        val dtpBoth = dtp + "IMMZD2DTDTPDelayedOrInterruptedSeries"
+        var n = 0
+        suspend fun case(title: String, birthDate: String, doses: List<JsonObject>, tables: List<String>) {
+            for (table in tables) show("$title; $table", variant(scenario, "${scenario.patient}-four-${n++}", plan = table, extra = doses, birthDate = birthDate))
+        }
+        fun after(born: String, days: Long) = java.time.LocalDate.parse(born).plusDays(days).toString()
+        fun ago(days: Long) = now.minusDays(days).toString()
+        fun born(years: Long, months: Long = 0) = now.minusYears(years).minusMonths(months).toString()
+        fun at(b: String, years: Long, months: Long = 0) = java.time.LocalDate.parse(b).plusYears(years).plusMonths(months).toString()
+        val oral = "DE214" to "bOPV"
+        val injected = "DE213" to "IPV"
+        val pentaName = "Diphtheria, hemophilus influenzae B, pertussis, tetanus, hepatitis B vaccines"
+        val tdName = "Tetanus toxoid, combinations with diphtheria toxoid vaccines"
+        fun bcg(date: String) = immunization(scenario.patient, icd, "XM8142", "Tuberculosis, live attenuated vaccines", date, primarySeries = true)
+        fun hepB0(date: String) = immunization(scenario.patient, icd, "XM9V38", "Hepatitis B, purified antigen", date, series = "Dose 0")
+        fun opv0(date: String) = immunization(scenario.patient, icd, "XM79H3", "Poliomyelitis oral, bivalent, live attenuated", date, series = "Dose 0", typeOfDose = oral)
+        fun penta(date: String, dose: Int, series: String = "Primary series") = immunization(scenario.patient, icd, "XM7JP3", pentaName, date, series = series, dose = dose)
+        fun td(date: String, dose: Int, series: String = "Booster dose") = immunization(scenario.patient, icd, "XM1G86", tdName, date, series = series, dose = dose)
+        fun hepB(date: String, dose: Int) = immunization(scenario.patient, icd, "XM9V38", "Hepatitis B, purified antigen", date, primarySeries = true, dose = dose)
+        fun hib(date: String, dose: Int) = immunization(scenario.patient, icd, "XM11V3", "Haemophilus influenzae B vaccines", date, primarySeries = true, dose = dose)
+        fun opv(date: String, dose: Int) = immunization(scenario.patient, icd, "XM79H3", "Poliomyelitis oral, bivalent, live attenuated", date, primarySeries = true, dose = dose, typeOfDose = oral)
+        fun ipv(date: String, dose: Int) = immunization(scenario.patient, icd, "XM5V19", "Poliomyelitis, trivalent, inactivated, whole virus", date, primarySeries = true, dose = dose, typeOfDose = injected)
+        fun pcv(date: String, dose: Int) = immunization(scenario.patient, icd, "XM96S7", "Pneumococcus, purified polysaccharides antigen conjugated vaccines", date, primarySeries = true, dose = dose)
+        fun rota(date: String, dose: Int) = immunization(scenario.patient, icd, "XM4GV0", "Rota virus, live attenuated", date, primarySeries = true, dose = dose, seriesDoses = 2, brand = "Rotarix")
+        fun mr(date: String, dose: Int) = immunization(scenario.patient, icd, "XM21H2", "Measles, combinations with rubella, live attenuated", date, primarySeries = true, dose = dose)
+        fun yf(date: String) = immunization(scenario.patient, icd, "XM3418", "Yellow fever, live attenuated", date, primarySeries = true)
+        /** Every dose of Freedonia's schedule to the 15-month visit, on time. */
+        fun onTime(b: String) =
+            listOf(bcg(b), hepB0(b), opv0(b)) +
+                (1..3).flatMap { d -> val day = after(b, 42L + 28 * (d - 1)); listOf(penta(day, d), opv(day, d), pcv(day, d)) + (if (d <= 2) listOf(rota(day, d)) else emptyList()) } +
+                listOf(ipv(after(b, 98), 1), mr(after(b, 274), 1), yf(after(b, 274)), ipv(after(b, 274), 2), mr(after(b, 457), 2), penta(after(b, 457), 1, "Booster dose"))
+
+        println("=== 46. A child with every dose on time to the 15-month visit (pentavalent booster at 15 months), nothing since, seen on $today, by age")
+        case("aged 3 years 11 months", born(3, 11), onTime(born(3, 11)), dtp)
+        case("aged 4 years", born(4), onTime(born(4)), programme)
+        case("aged 5 years 6 months", born(5, 6), onTime(born(5, 6)), dtp)
+        case("aged 7 years", born(7), onTime(born(7)), dtp)
+        case("aged 9 years", born(9), onTime(born(9)), programme)
+        case("aged 15 years", born(15), onTime(born(15)), dtp)
+
+        println("=== 47. The second booster on record: which products count, and when the third is proposed")
+        val nine = born(9)
+        case("aged 9 years; Td (XM1G86) at 4 years as booster dose 2", nine, onTime(nine) + td(at(nine, 4), 2), dtp)
+        case("aged 9 years; pentavalent at 4 years as booster dose 2", nine, onTime(nine) + penta(at(nine, 4), 2, "Booster dose"), dtp)
+        case("aged 9 years; DT (XM4039) at 4 years as booster dose 2", nine, onTime(nine) +
+            immunization(scenario.patient, icd, "XM4039", "Vaccines diphtheria with tetanus", at(nine, 4), series = "Booster dose", dose = 2), dtp)
+        case("aged 9 years; Td second booster given late, 28 days ago", nine, onTime(nine) + td(ago(28), 2), dtp)
+        case("aged 9 years; Td second booster recorded today", nine, onTime(nine) + td(today, 2), dtp)
+        val eight = born(8, 11)
+        case("aged 8 years 11 months; Td at 4 years as booster dose 2", eight, onTime(eight) + td(at(eight, 4), 2), dtp)
+        val four = born(4)
+        case("aged 4 years; Td recorded today as booster dose 2", four, onTime(four) + td(today, 2), dtp)
+        val twelve = born(12)
+        case("aged 12 years; Td at 4 and at 9 years", twelve, onTime(twelve) + td(at(twelve, 4), 2) + td(at(twelve, 9), 3), dtp)
+
+        println("=== 48. A child with nothing on record, seen on $today, by age")
+        for ((label, b) in listOf("4 years" to born(4), "6 years" to born(6), "7 years" to born(7), "10 years" to born(10))) {
+            case("aged $label", b, emptyList(), programme + delayed)
+        }
+
+        println("=== 49. A child of 5 years who starts today or started 4 weeks ago with tetanus-diphtheria (Td), single hepatitis B, and the rest")
+        val five = born(5)
+        fun firstAtFive(date: String) =
+            listOf(td(date, 1, "Primary series"), hepB(date, 1), opv(date, 1), ipv(date, 1), mr(date, 1), yf(date))
+        case("first visit today", five, firstAtFive(today), programme + delayed)
+        case("first visit 28 days ago", now.minusDays(28).minusYears(5).toString(), firstAtFive(ago(28)), programme + delayed)
+        fun secondAtFive(date: String) = listOf(td(date, 2, "Primary series"), hepB(date, 2), opv(date, 2), mr(date, 2))
+        case("second visit 28 days ago", now.minusDays(56).minusYears(5).toString(), firstAtFive(ago(56)) + secondAtFive(ago(28)), dtpBoth + listOf("IMMZD2DTHepatitisB4Doses", "IMMZD2DTHepatitisBDelayedStart", "IMMZD2DTPolioBOPVPlusIPV"))
+        case("second visit 6 months ago (184 days)", now.minusDays(212).minusYears(5).toString(), firstAtFive(ago(212)) + secondAtFive(ago(184)), dtpBoth + listOf("IMMZD2DTHepatitisB4Doses", "IMMZD2DTHepatitisBDelayedStart"))
+        fun thirdTd(daysAgo: Long) = firstAtFive(ago(daysAgo + 56)) + secondAtFive(ago(daysAgo + 28)) + td(ago(daysAgo), 3, "Primary series")
+        case("three Td doses 4 weeks apart, the third recorded today", now.minusDays(56).minusYears(5).toString(), thirdTd(0), dtpBoth)
+        case("three Td doses 4 weeks apart, the third 6 months ago", now.minusDays(239).minusYears(5).toString(), thirdTd(183), dtpBoth)
+        case("three Td doses 4 weeks apart, the third 1 year ago (366 days)", now.minusDays(422).minusYears(5).toString(), thirdTd(366), dtpBoth)
+
+        println("=== 50. A child of 8 and of 10 years with nothing on record who is given Td")
+        for ((label, b) in listOf("8 years" to born(8), "10 years" to born(10))) {
+            case("aged $label; Td dose 1 recorded today as a primary series dose", b, listOf(td(today, 1, "Primary series")), dtpBoth)
+        }
+        case("aged 10 years; Td dose 1 28 days ago", now.minusDays(28).minusYears(10).toString(), listOf(td(ago(28), 1, "Primary series")), dtpBoth)
+        case("aged 10 years; Td doses 1 and 2, the second 6 months ago", now.minusDays(212).minusYears(10).toString(),
+            listOf(td(ago(212), 1, "Primary series"), td(ago(184), 2, "Primary series")), dtpBoth)
+        case("aged 10 years; three Td doses, the third 1 year ago (366 days)", now.minusDays(578).minusYears(10).toString(),
+            listOf(td(ago(578), 1, "Primary series"), td(ago(550), 2, "Primary series"), td(ago(366), 3, "Primary series")), dtpBoth)
+
+        println("=== 51. A late starter who passes the fourth birthday in mid-course")
+        val mid = born(4, 1)
+        val threeTables = dtpBoth + listOf("IMMZD2DTHepatitisB4Doses", "IMMZD2DTHib3Doses")
+        case("aged 4 years 1 month; pentavalent 1 and 2 at 3 years 9 and 10 months", mid, listOf(penta(at(mid, 3, 9), 1), penta(at(mid, 3, 10), 2)), threeTables)
+        case("the same; Td recorded today as primary series dose 3", mid, listOf(penta(at(mid, 3, 9), 1), penta(at(mid, 3, 10), 2), td(today, 3, "Primary series")), threeTables)
+        case("the same; Td and single hepatitis B recorded today as dose 3", mid,
+            listOf(penta(at(mid, 3, 9), 1), penta(at(mid, 3, 10), 2), td(today, 3, "Primary series"), hepB(today, 3)), threeTables)
+        case("aged 4 years 1 month; three pentavalent doses, the third at 3 years 11 months", mid,
+            listOf(penta(at(mid, 3, 9), 1), penta(at(mid, 3, 10), 2), penta(at(mid, 3, 11), 3)), threeTables)
+
+        println("=== 52. Hib for a child of 4 years")
+        case("aged 4 years 6 months, nothing on record", born(4, 6), emptyList(), listOf("IMMZD2DTHib3Doses"))
+        case("aged 4 years 6 months, single Hib (XM11V3) recorded today", born(4, 6), listOf(hib(today, 1)), listOf("IMMZD2DTHib3Doses"))
+        case("aged 5 years, nothing on record", born(5), emptyList(), listOf("IMMZD2DTHib3Doses"))
+    }
 }
