@@ -1124,5 +1124,13 @@ class DemoBehavioursTest {
         case("aged 4 years 6 months, nothing on record", born(4, 6), emptyList(), listOf("IMMZD2DTHib3Doses"))
         case("aged 4 years 6 months, single Hib (XM11V3) recorded today", born(4, 6), listOf(hib(today, 1)), listOf("IMMZD2DTHib3Doses"))
         case("aged 5 years, nothing on record", born(5), emptyList(), listOf("IMMZD2DTHib3Doses"))
+
+        println("=== 53. A child of about 12 years who had three Td doses (months 0, 1 and 7) and then boosters: both DTP tables")
+        fun course(end: Long) = listOf(td(ago(end + 212), 1, "Primary series"), td(ago(end + 184), 2, "Primary series"), td(ago(end), 3, "Primary series"))
+        fun bornTwelve(end: Long) = now.minusDays(end + 212).minusYears(10).toString()
+        case("first booster recorded today, 1 year after the third dose", bornTwelve(366), course(366) + td(today, 1), dtpBoth)
+        case("first booster 364 days ago", bornTwelve(730), course(730) + td(ago(364), 1), dtpBoth)
+        case("first booster 1 year ago (366 days)", bornTwelve(732), course(732) + td(ago(366), 1), dtpBoth)
+        case("first booster 1 year ago, second booster recorded today", bornTwelve(732), course(732) + td(ago(366), 1) + td(today, 2), dtpBoth)
     }
 }
