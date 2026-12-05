@@ -1132,5 +1132,11 @@ class DemoBehavioursTest {
         case("first booster 364 days ago", bornTwelve(730), course(730) + td(ago(364), 1), dtpBoth)
         case("first booster 1 year ago (366 days)", bornTwelve(732), course(732) + td(ago(366), 1), dtpBoth)
         case("first booster 1 year ago, second booster recorded today", bornTwelve(732), course(732) + td(ago(366), 1) + td(today, 2), dtpBoth)
+
+        println("=== 54. A late starter with three pentavalent doses (months 0, 1 and 7), the third 1 year ago (366 days): the boosters proposed, by age today")
+        fun pentaCourse() = listOf(penta(ago(578), 1), penta(ago(550), 2), penta(ago(366), 3))
+        for ((label, b) in listOf("6 years 7 months" to born(6, 7), "6 years 11 months" to born(6, 11), "7 years" to born(7), "7 years 1 month" to born(7, 1))) {
+            case("aged $label", b, pentaCourse(), dtpBoth)
+        }
     }
 }
