@@ -1138,5 +1138,39 @@ class DemoBehavioursTest {
         for ((label, b) in listOf("6 years 7 months" to born(6, 7), "6 years 11 months" to born(6, 11), "7 years" to born(7), "7 years 1 month" to born(7, 1))) {
             case("aged $label", b, pentaCourse(), dtpBoth)
         }
+
+        println("=== 55. A child with every dose on time to the 15-month visit: the second and third boosters, by age and by the time since the booster before")
+        case("aged 4 years 11 months", born(4, 11), onTime(born(4, 11)), dtp)
+        case("aged 5 years", born(5), onTime(born(5)), dtp)
+        case("aged 5 years, second booster (Td) given at 4 years", born(5), onTime(born(5)) + td(at(born(5), 4), 2), dtp)
+        case("aged 9 years 6 months, second booster (Td) recorded today", born(9, 6), onTime(born(9, 6)) + td(today, 2), dtp)
+        case("aged 10 years, second booster (Td) 364 days ago", born(10), onTime(born(10)) + td(ago(364), 2), dtp)
+        case("aged 10 years, second booster (Td) 1 year ago (366 days)", born(10), onTime(born(10)) + td(ago(366), 2), dtp)
+
+        println("=== 56. Which of the two DTP tables answers for a child")
+        case("aged 11 months, no dose", born(0, 11), emptyList(), dtpBoth)
+        case("aged 12 months, no dose", born(1), emptyList(), dtpBoth)
+        case("aged 5 years, no dose", born(5), emptyList(), dtpBoth)
+        case("aged 2 years, first dose at 13 months", born(2), listOf(penta(at(born(2), 1, 1), 1)), dtpBoth)
+        case("aged 3 years, first dose at 2 months and none since", born(3), listOf(penta(at(born(3), 0, 2), 1)), dtpBoth)
+        case("aged 3 years, three doses in infancy and no booster", born(3), (1..3).map { penta(after(born(3), 42L + 28 * (it - 1)), it) }, dtpBoth)
+
+        println("=== 57. A child who started late and has had three doses and two boosters: the third booster")
+        fun startedAtThirteenMonths(b: String) = listOf(penta(at(b, 1, 1), 1), penta(at(b, 1, 2), 2), penta(at(b, 1, 8), 3), penta(at(b, 2, 8), 1, "Booster dose"), penta(at(b, 3, 8), 2, "Booster dose"))
+        case("started at 13 months, aged 8 years", born(8), startedAtThirteenMonths(born(8)), dtpBoth)
+        case("started at 13 months, aged 9 years", born(9), startedAtThirteenMonths(born(9)), dtpBoth)
+        case("started at 13 months, aged 9 years, third booster (Td) recorded today", born(9), startedAtThirteenMonths(born(9)) + td(today, 3), dtpBoth)
+        fun startedAtSixEleven(b: String) = listOf(penta(at(b, 6, 11), 1), td(at(b, 7, 0), 2, "Primary series"), td(at(b, 7, 6), 3, "Primary series"), td(at(b, 8, 6), 1), td(at(b, 9, 6), 2))
+        case("started at 6 years 11 months, aged 12 years (second booster 2 years 6 months ago)", born(12), startedAtSixEleven(born(12)), dtpBoth)
+        case("started at 6 years 11 months, aged 13 years 7 months (second booster 4 years 1 month ago)", born(13, 7), startedAtSixEleven(born(13, 7)), dtpBoth)
+        fun startedAtSeven(b: String) = listOf(td(at(b, 7, 0), 1, "Primary series"), td(at(b, 7, 1), 2, "Primary series"), td(at(b, 7, 7), 3, "Primary series"), td(at(b, 8, 7), 1), td(at(b, 9, 7), 2))
+        case("started at 7 years, aged 14 years", born(14), startedAtSeven(born(14)), dtpBoth)
+
+        println("=== 58. A child of 8 years with two doses in infancy who comes back: the third dose and the first booster")
+        fun twoInInfancy(b: String) = listOf(penta(at(b, 0, 2), 1), penta(at(b, 0, 3), 2))
+        case("two doses in infancy", born(8), twoInInfancy(born(8)), dtpBoth)
+        case("third dose (Td) recorded today", born(8), twoInInfancy(born(8)) + td(today, 3, "Primary series"), dtpBoth)
+        case("third dose (Td) 5 months ago (150 days)", born(8, 5), twoInInfancy(born(8, 5)) + td(ago(150), 3, "Primary series"), dtpBoth)
+        case("third dose (Td) 6 months ago (190 days)", born(8, 6), twoInInfancy(born(8, 6)) + td(ago(190), 3, "Primary series"), dtpBoth)
     }
 }
